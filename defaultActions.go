@@ -238,11 +238,12 @@ func ActionStyledValuesDescribed(values ...string) Action {
 // ActionMessage displays a help messages in places where no completions can be generated.
 func ActionMessage(msg string, args ...any) Action {
 	return ActionCallback(func(c Context) Action {
+		text := msg
 		if len(args) > 0 {
-			msg = fmt.Sprintf(msg, args...)
+			text = fmt.Sprintf(text, args...)
 		}
 		a := ActionValues()
-		a.meta.Messages.Add(stripansi.Strip(msg))
+		a.meta.Messages.Add(stripansi.Strip(text))
 		return a
 	})
 }

@@ -291,6 +291,36 @@ func TestActionMessage(t *testing.T) {
 	)
 }
 
+func TestActionMessageRepeatedInvocation(t *testing.T) {
+	// [QP-QPCARAP-1-1] every invocation of the same action shows the same formatted message
+	a := ActionMessage("%d%% done", 50)
+
+	expected := ActionValues()
+	expected.meta.Messages.Add("50% done")
+
+	for i := 0; i < 3; i++ {
+		assert.Equal(t,
+			expected.Invoke(Context{}),
+			a.Invoke(Context{}),
+		)
+	}
+}
+
+func TestActionMessageRepeatedStringInvocation(t *testing.T) {
+	// [QP-QPCARAP-1-2] every invocation of the same action shows the same formatted string value
+	a := ActionMessage("opened %s files", "3")
+
+	expected := ActionValues()
+	expected.meta.Messages.Add("opened 3 files")
+
+	for i := 0; i < 3; i++ {
+		assert.Equal(t,
+			expected.Invoke(Context{}),
+			a.Invoke(Context{}),
+		)
+	}
+}
+
 func TestActionMessageSuppress(t *testing.T) {
 	assert.Equal(t,
 		Batch(
