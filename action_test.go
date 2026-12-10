@@ -330,6 +330,84 @@ func TestActionSplitMultibytePrefix(t *testing.T) {
 	}
 }
 
+func TestActionLimitKeepsFirstTwo(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("A", "B").Invoke(Context{}),
+		ActionValues("A", "B", "C", "D").Limit(2).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitZero(t *testing.T) {
+	if values := ActionValues("A", "B", "C", "D").Limit(0).Invoke(Context{}).action.rawValues; len(values) != 0 {
+		t.Errorf("Limit(0) gave %v values, want none", len(values))
+	}
+}
+
+func TestActionLimitNegative(t *testing.T) {
+	if values := ActionValues("A", "B", "C", "D").Limit(-3).Invoke(Context{}).action.rawValues; len(values) != 0 {
+		t.Errorf("Limit(-3) gave %v values, want none", len(values))
+	}
+}
+
+func TestActionLimitLargerThanCount(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("A", "B", "C", "D").Invoke(Context{}),
+		ActionValues("A", "B", "C", "D").Limit(10).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitKeepsDescriptions(t *testing.T) {
+	assert.Equal(t,
+		ActionValuesDescribed("A", "description of A", "B", "description of B").Invoke(Context{}),
+		ActionValuesDescribed("A", "description of A", "B", "description of B", "C", "description of C").Limit(2).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitAfterFilter(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("B").Invoke(Context{}),
+		ActionValues("A", "B", "C").Filter("A").Limit(1).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitKeepsMessage(t *testing.T) {
+	assert.Equal(t,
+		ActionMessage("hello").Invoke(Context{}),
+		ActionMessage("hello").Limit(1).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitKeepsNoSpace(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("A", "B").NoSpace().Invoke(Context{}),
+		ActionValues("A", "B", "C").NoSpace().Limit(2).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitNoValues(t *testing.T) {
+	if values := ActionValues().Limit(2).Invoke(Context{}).action.rawValues; len(values) != 0 {
+		t.Errorf("Limit(2) on no values gave %v values, want none", len(values))
+	}
+}
+
+func TestActionLimitCallback(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("A", "B").Invoke(Context{}),
+		ActionCallback(func(c Context) Action {
+			return ActionValues("A", "B", "C")
+		}).Limit(2).Invoke(Context{}),
+	)
+}
+
+func TestActionLimitNested(t *testing.T) {
+	assert.Equal(t,
+		ActionValues("A").Invoke(Context{}),
+		ActionCallback(func(c Context) Action {
+			return ActionValues("A", "B", "C").Filter("B")
+		}).Limit(1).Invoke(Context{}),
+	)
+}
+
 func TestActionFilesHomedir(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("homedir expansion is not supported on windows")
