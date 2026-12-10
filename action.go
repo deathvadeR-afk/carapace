@@ -276,6 +276,24 @@ func (a Action) Retain(values ...string) Action {
 	})
 }
 
+// Limit keeps only the first n values, in the order the action gives them.
+// A negative n keeps no values.
+//
+//	carapace.ActionValues("A", "B", "C", "D").Limit(2) // ["A", "B"]
+func (a Action) Limit(n int) Action {
+	return ActionCallback(func(c Context) Action {
+		invoked := a.Invoke(c)
+		limit := n
+		if limit < 0 {
+			limit = 0
+		}
+		if limit < len(invoked.action.rawValues) {
+			invoked.action.rawValues = invoked.action.rawValues[:limit]
+		}
+		return invoked.ToA()
+	})
+}
+
 // Shift shifts positional arguments left `n` times.
 func (a Action) Shift(n int) Action {
 	return ActionCallback(func(c Context) Action {
